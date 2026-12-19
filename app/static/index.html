@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>特征点检测与匹配工作台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='6' y='6' width='20' height='20' fill='%23a8432c'/></svg>">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"></span>
+    <h1>特征点检测与匹配工作台</h1>
+  </div>
+  <div class="topbar-meta">
+    <span class="chip" id="chip-backend">后端连接中…</span>
+    <span class="chip chip-muted" id="chip-deep">深度学习增强：检测中…</span>
+    <a class="chip chip-link" href="/docs" target="_blank" rel="noreferrer">API 文档</a>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- ============================ 输入区 (50%) ============================ -->
+  <section class="pane pane-input">
+    <div class="pane-head">
+      <h2>输入</h2>
+      <div class="segmented" id="source-tabs">
+        <button class="seg-btn active" data-mode="upload">本地上传</button>
+        <button class="seg-btn" data-mode="sample">示例图对</button>
+        <button class="seg-btn" data-mode="camera">摄像头</button>
+      </div>
+    </div>
+
+    <div class="pane-body">
+      <!-- 图像槽位 -->
+      <div class="slots">
+        <div class="slot" id="slot-a" data-slot="a">
+          <div class="slot-head"><span class="slot-tag">图像 A</span><button class="link-btn clear-btn" data-clear="a" hidden>清除</button></div>
+          <label class="drop-area" data-drop="a">
+            <input type="file" accept="image/*" data-file="a" hidden>
+            <div class="drop-empty">
+              <span class="drop-icon">+</span>
+              <strong>点击或拖拽上传</strong>
+              <span>JPG / PNG · ≤ 20 MB</span>
+            </div>
+            <img class="slot-preview" alt="图像 A 预览" hidden>
+          </label>
+          <div class="slot-meta" data-meta="a">尚未选择图像</div>
+        </div>
+
+        <div class="slot" id="slot-b" data-slot="b">
+          <div class="slot-head"><span class="slot-tag">图像 B</span><button class="link-btn clear-btn" data-clear="b" hidden>清除</button></div>
+          <label class="drop-area" data-drop="b">
+            <input type="file" accept="image/*" data-file="b" hidden>
+            <div class="drop-empty">
+              <span class="drop-icon">+</span>
+              <strong>点击或拖拽上传</strong>
+              <span>与 A 保持重叠</span>
+            </div>
+            <img class="slot-preview" alt="图像 B 预览" hidden>
+          </label>
+          <div class="slot-meta" data-meta="b">尚未选择图像</div>
+        </div>
+      </div>
+
+      <!-- 示例图对 -->
+      <div class="panel" id="sample-panel" hidden>
+        <div class="panel-title">内置示例</div>
+        <div class="sample-grid" id="sample-grid"></div>
+      </div>
+
+      <!-- 摄像头 -->
+      <div class="panel" id="camera-panel" hidden>
+        <div class="panel-title">摄像头</div>
+        <div class="camera-wrap">
+          <video id="camera-video" autoplay playsinline muted></video>
+          <div class="camera-overlay" id="camera-hint">摄像头未开启</div>
+        </div>
+        <div class="camera-actions">
+          <button class="btn" id="btn-camera-open">开启</button>
+          <button class="btn" id="btn-shot-a" disabled>拍摄 A</button>
+          <button class="btn" id="btn-shot-b" disabled>拍摄 B</button>
+          <label class="check"><input type="checkbox" id="chk-mirror" checked>镜像</label>
+          <button class="btn" id="btn-camera-close" disabled>关闭</button>
+        </div>
+        <p class="tip">先拍一张，平移 20–40 cm 后拍第二张，保持画面重叠。</p>
+      </div>
+
+      <!-- 参数 -->
+      <div class="panel">
+        <div class="panel-title">
+          算法参数
+          <button class="link-btn" id="btn-reset-params">恢复默认</button>
+        </div>
+        <div class="params">
+          <label class="field">
+            <span>特征检测器</span>
+            <select id="p-detector">
+              <option value="SIFT">SIFT（默认）</option>
+              <option value="ORB">ORB</option>
+              <option value="AKAZE">AKAZE</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>最大特征点数</span>
+            <select id="p-max-features">
+              <option value="1000">1000</option>
+              <option value="2000">2000</option>
+              <option value="4000" selected>4000</option>
+              <option value="8000">8000</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Lowe 比值阈值 <b id="v-ratio">0.75</b></span>
+            <input type="range" id="p-ratio" min="0.5" max="0.95" step="0.01" value="0.75">
+          </label>
+          <label class="field">
+            <span>RANSAC 阈值 <b id="v-thresh">3.0</b> px</span>
+            <input type="range" id="p-thresh" min="1" max="10" step="0.5" value="3">
+          </label>
+          <label class="field">
+            <span>变换模型</span>
+            <select id="p-transform">
+              <option value="homography">单应矩阵 H</option>
+              <option value="affine">仿射矩阵 A</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>匹配器</span>
+            <select id="p-matcher">
+              <option value="auto">自动</option>
+              <option value="bf">暴力匹配 BF</option>
+              <option value="flann">近似 FLANN</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>处理分辨率（px）</span>
+            <select id="p-max-side">
+              <option value="960">960</option>
+              <option value="1280" selected>1280</option>
+              <option value="1600">1600</option>
+              <option value="2000">2000</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>融合透明度 <b id="v-alpha">0.50</b></span>
+            <input type="range" id="p-alpha" min="0.2" max="0.8" step="0.05" value="0.5">
+          </label>
+          <label class="check check-wide">
+            <input type="checkbox" id="p-cross-check"> 交叉验证（仅 BF）
+          </label>
+        </div>
+      </div>
+
+      <div class="run-bar">
+        <button class="btn btn-run" id="btn-run">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M5 3l14 9-14 9V3z"/></svg>
+          开始检测与匹配
+        </button>
+        <div class="run-status" id="run-status">请准备输入图像</div>
+      </div>
+
+      <div class="flow-panel">
+        <span class="flow-label">流程</span>
+        <ol class="flow-steps">
+          <li>特征检测</li>
+          <li>特征匹配</li>
+          <li>鲁棒估计</li>
+          <li>内点筛选</li>
+          <li>图像配准</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 输出区 (50%) ============================ -->
+  <section class="pane pane-output">
+    <div class="pane-head">
+      <h2>输出</h2>
+      <div class="output-actions">
+        <a class="btn btn-small" id="dl-metrics" aria-disabled="true">指标 JSON</a>
+        <a class="btn btn-small" id="dl-bundle" aria-disabled="true">结果 ZIP</a>
+      </div>
+    </div>
+
+    <div class="out-tabs" id="out-tabs">
+      <button class="tab active" data-tab="overview">概览</button>
+      <button class="tab" data-tab="keypoints">特征点</button>
+      <button class="tab" data-tab="matches">匹配对比</button>
+      <button class="tab" data-tab="registration">配准结果</button>
+      <button class="tab" data-tab="panorama">拼接全景</button>
+      <button class="tab" data-tab="detail">技术细节</button>
+    </div>
+
+    <div class="pane-body out-body" id="out-body">
+      <div class="empty-state" id="empty-state">
+        <h3>等待运行</h3>
+        <p>在左侧准备两张有重叠区域的图像，然后点击「开始检测与匹配」。</p>
+      </div>
+
+      <div id="result-root" hidden>
+        <div class="kpi-row" id="kpi-row"></div>
+        <div class="msg-box" id="msg-box" hidden></div>
+
+        <div class="tab-panel" data-panel="overview"></div>
+        <div class="tab-panel" data-panel="keypoints" hidden></div>
+        <div class="tab-panel" data-panel="matches" hidden></div>
+        <div class="tab-panel" data-panel="registration" hidden></div>
+        <div class="tab-panel" data-panel="panorama" hidden></div>
+        <div class="tab-panel" data-panel="detail" hidden></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lightbox-close" id="lightbox-close">×</button>
+  <img id="lightbox-img" alt="放大预览">
+  <div class="lightbox-cap" id="lightbox-cap"></div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

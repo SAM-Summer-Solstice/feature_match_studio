@@ -1,0 +1,15 @@
+# 虚拟环境与运行产物
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+runs/
+artifacts/selftest/
+demo/work/
+*.zip
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,5 @@
+# 开发/自测依赖（可选）：仅运行项目本身不需要
+# 安装：pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=8,<10
+httpx>=0.27,<1        # FastAPI TestClient 依赖

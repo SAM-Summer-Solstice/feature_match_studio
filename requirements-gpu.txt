@@ -1,0 +1,30 @@
+# 可选：深度学习特征增强（SuperPoint + LightGlue，GPU 优先，缺失时自动降级）
+#
+# 主流程（检测 / 匹配 / RANSAC / 配准 / 全景 / 前端）全部由传统方法实现，
+# 纯 CPU 即可跑通，不安装本文件中的依赖不影响任何功能。
+#
+# 为什么要指定 PyTorch 官方 CUDA 源：
+#   PyPI 上的 torch 默认是 CPU 版轮子（torch.version.cuda 为空、torch.cuda.is_available() 恒为 False），
+#   直接 pip install torch 只会装到 CPU 版，GPU 永远用不上。
+#   因此这里锁定带 +cu128 的本地版本号，即使环境里已存在 CPU 版 torch 也会被替换。
+#
+# 安装与启用（Windows / Linux 通用）：
+#   pip install -r requirements-gpu.txt
+#   Windows CMD:   set FMS_ENABLE_DEEP=1   &&   set FMS_DEEP_DEVICE=cuda
+#   PowerShell:    $env:FMS_ENABLE_DEEP=1  ;    $env:FMS_DEEP_DEVICE="cuda"
+#   自检:          python -m app.core.deep_optional      # 期望 "device": "cuda"
+#
+# 说明：
+#   - FMS_DEEP_DEVICE 可选 auto / cuda / cpu（默认 auto：有 GPU 用 GPU）。
+#   - cu128 需要 NVIDIA 驱动 >= 525（RTX 20/30/40 系均可）；无 NVIDIA 显卡时改用
+#       pip install -r requirements-gpu.txt -i https://download.pytorch.org/whl/cpu
+#   - 权重（superpoint_v1.pth、superpoint_lightglue_v0-1_arxiv.pth）首次运行会联网下载；
+#     离线环境请手动放到 %USERPROFILE%\.cache\torch\hub\checkpoints\（或 $TORCH_HOME/hub/checkpoints）。
+#   - lightglue 从 GitHub 安装，需要本机可访问 github.com 且已安装 git。
+
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+lightglue @ git+https://github.com/cvg/LightGlue.git
